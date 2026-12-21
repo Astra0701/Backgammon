@@ -1,0 +1,16 @@
+.screen{transform:translateX(24px);transition:opacity .4s,transform .4s,visibility .4s}.screen.active{transform:none}
+button{transition:transform .15s,border-color .2s,background-color .2s}button:active{transform:scale(.96)}
+@media(hover:hover){button:hover{filter:brightness(1.18)}}
+.ambient{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.ambient i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(#8b5cf624,transparent 65%);top:-30vmax;left:-10vmax;animation:drift 18s ease-in-out infinite alternate}
+.ambient i:nth-child(2){background:radial-gradient(#4f8cff1f,transparent 65%);left:60%;top:40%;animation-duration:23s}
+.ambient i:nth-child(3){width:3px;height:3px;background:#fff8;top:80%;left:45%;box-shadow:20vw -50vh #fff6,-30vw -30vh #a78bfa,35vw -10vh #4f8cff;animation-duration:12s}
+@keyframes drift{to{transform:translate(8vmax,-6vmax)}}
+.mode b{animation:breathe 4s ease-in-out infinite}@keyframes breathe{50%{opacity:.55;transform:translateY(-2px)}}
+.player.on .chip{animation:breathe 2s infinite}
+.status.wait::after{content:" ● ● ●";letter-spacing:2px;animation:breathe 1s infinite;display:inline-block}
+.dice.rolling .die{animation:bounce 1.1s}@keyframes bounce{35%{translate:0 -18px}65%{translate:0 3px}80%{translate:0 -6px}}
+.dice.hit{animation:impact .5s}@keyframes impact{30%{filter:drop-shadow(0 0 14px #8b5cf6)}}
+.dest{animation:pulse 1.2s infinite alternate}@keyframes pulse{to{opacity:.4}}
+.reduce *,.reduce *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}

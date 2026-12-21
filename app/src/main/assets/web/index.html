@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NARD</title><link rel="icon" href="assets/icons/nard.svg">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/board.css"><link rel="stylesheet" href="css/animations.css"></head>
+<body><div class="ambient"><i></i><i></i><i></i></div>
+
+<main class="screen menu active" id="menu">
+<section class="hero"><h1>NARD</h1><p>The old game, played after dark.</p><svg id="heroBoard"></svg></section>
+<nav class="modes">
+<button class="mode" data-go="ai"><b>◈</b><span><strong>Play vs AI</strong><small>Play against the computer</small></span></button>
+<button class="mode" data-go="local"><b class="duo">●○</b><span><strong>Local multiplayer</strong><small>Two players, one device</small></span></button>
+<button class="mode" data-go="lan"><b>⌁</b><span><strong>LAN multiplayer</strong><small>Join another device by room code</small></span></button>
+<footer><button data-act="settings">⚙ Settings</button><em>v0.1.0</em></footer>
+</nav></main>
+
+<main class="screen" id="ai"><header><button data-go="menu">‹ Back</button><h2>Choose your opponent</h2></header>
+<div class="levels">
+<button class="level easy" data-level="easy"><b>⚀</b><strong>Easy</strong><small>Relaxed play. Room to learn and experiment.</small></button>
+<button class="level medium on" data-level="medium"><b>⚂</b><strong>Medium</strong><small>Builds points and punishes loose checkers.</small></button>
+<button class="level hard" data-level="hard"><b>⚅</b><strong>Hard</strong><small>Patient, sharp and unforgiving.</small></button>
+</div><button class="primary" data-start="ai">Start match</button></main>
+
+<main class="screen" id="local"><header><button data-go="menu">‹ Back</button><h2>Two players</h2></header>
+<div class="seats"><label><i class="chip w"></i>White<input id="nameW" maxlength="14" value="Player one"></label>
+<button data-act="swap" aria-label="Swap colors">⇄</button>
+<label><i class="chip b"></i>Black<input id="nameB" maxlength="14" value="Player two"></label></div>
+<button class="primary" data-start="local">Start game</button></main>
+
+<main class="screen" id="lan"><header><button data-go="menu">‹ Back</button><h2>LAN multiplayer</h2></header>
+<div class="seats lan">
+<article><h3>Create room</h3><output id="code">––––––</output>
+<div class="row"><button data-act="create">Create room</button><button data-act="copy">Copy code</button></div>
+<p class="status" id="hostStatus">Not connected</p></article>
+<article><h3>Join room</h3><input id="join" maxlength="6" placeholder="6 characters" autocomplete="off" autocapitalize="characters">
+<button data-act="join">Join room</button><p class="status" id="joinStatus">Enter the host’s code</p></article>
+</div></main>
+
+<main class="screen game" id="game">
+<header><div class="player" id="pW"><i class="chip w"></i><span></span><b>0</b></div><p id="turn" aria-live="polite"></p><div class="player" id="pB"><b>0</b><span></span><i class="chip b"></i></div></header>
+<aside><div class="dice" id="dice"><div class="die"></div><div class="die"></div></div>
+<button class="primary" id="roll">Roll dice</button><p id="result">Roll to begin</p><div id="moves"></div><p id="info"></p></aside>
+<div class="boardwrap"><svg id="board" role="img" aria-label="Backgammon board"></svg></div>
+<footer><button data-act="gamemenu">☰ Menu</button></footer></main>
+
+<div class="modal" id="settings"><div><h3>Settings</h3><button data-act="motion">Motion: full</button><button class="primary" data-act="close">Done</button></div></div>
+<div class="modal" id="gamemenu"><div><h3>Game menu</h3><button class="primary" data-act="close">Resume</button><button data-act="restart">Restart match</button><button data-act="settings">Settings</button><button data-go="menu">Leave game</button></div></div>
+<div class="modal" id="over"><div><h3 id="winner"></h3><button class="primary" data-act="restart">Play again</button><button data-go="menu">Main menu</button></div></div>
+<div id="toast" role="status"></div><div id="rotate">Turn your device to landscape</div>
+<script src="js/bridge.js"></script><script src="js/animations.js"></script><script src="js/board.js"></script><script src="js/navigation.js"></script><script src="js/app.js"></script></body></html>

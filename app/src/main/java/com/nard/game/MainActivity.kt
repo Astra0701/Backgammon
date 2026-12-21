@@ -1,0 +1,208 @@
+package com.nard.game
+
+import android.app.Activity
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.webkit.*
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.concurrent.thread
+
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private val ui = Handler(Looper.getMainLooper())
+    private var board = Board()
+    private var turn = 0
+    private var dice = listOf<Int>()
+    private var mode = "local"
+    private var level = "medium"
+    private var over = false
+    private var locked = false
+    private var started = false
+    private var guest = false
+    private var lan: Lan? = null
+    private var session = 0
+    @Volatile private var last = "null"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        web = WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
+            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
+        }
+        web.addJavascriptInterface(Bridge(), "AndroidNard")
+        web.loadUrl("file:///android_asset/web/index.html")
+        setContentView(web)
+    }
+
+    override fun onDestroy() { leave(); web.destroy(); super.onDestroy() }
+
+    inner class Bridge {
+        @JavascriptInterface fun startGame(m: String, d: String) { ui.post { if (m != "lan") { leave(); mode = m; level = d; newGame() } } }
+        @JavascriptInterface fun rollDice() { ui.post { if (guest) lan?.send("ROLL") else roll(if (mode == "local") turn else 0) } }
+        @JavascriptInterface fun requestMove(f: String, t: String) { ui.post { if (guest) lan?.send("MOVE $f $t") else move(if (mode == "local") turn else 0, f, t) } }
+        @JavascriptInterface fun getGameState(): String = last
+        @JavascriptInterface fun createRoom() { ui.post { host() } }
+        @JavascriptInterface fun joinRoom(code: String) { ui.post { join(code) } }
+        @JavascriptInterface fun sendGameAction(json: String) {
+            ui.post {
+                when (try { JSONObject(json).optString("type") } catch (_: Exception) { "" }) {
+                    "leave" -> leave()
+                    "restart" -> if (guest) { if (over) lan?.send("RESTART") } else newGame()
+                }
+            }
+        }
+    }
+
+    private fun leave() {
+        session++
+        lan?.close(); lan = null
+        guest = false; started = false; locked = false; over = false
+        dice = emptyList(); last = "null"
+    }
+
+    private fun later(ms: Long, run: () -> Unit) {
+        val id = session
+        ui.postDelayed({ if (id == session) run() }, ms)
+    }
+
+    private fun js(o: JSONObject) = web.evaluateJavascript("window.onNardEvent($o)", null)
+    private fun event(type: String) = JSONObject().put("type", type)
+    private fun emit(o: JSONObject) { js(o); if (!guest) lan?.send(o.toString()) }
+    private fun note(text: String) = event("toast").put("text", text)
+    private fun deny(side: Int, text: String) { if (lan != null && side == 1) lan?.send(note(text).toString()) else js(note(text)) }
+
+    private fun newGame() {
+        session++
+        board = Board(); over = false
+        val a = (1..6).random()
+        val b = ((1..6) - a).random()
+        turn = if (a > b) 0 else 1
+        showDice(a, b)
+    }
+
+    private fun roll(side: Int) {
+        if (over || side != turn) return deny(side, "نوبت شما نیست")
+        if (dice.isNotEmpty()) return
+        showDice((1..6).random(), (1..6).random())
+    }
+
+    private fun showDice(a: Int, b: Int) {
+        dice = if (a == b) List(4) { a } else listOf(a, b)
+        locked = true
+        emit(event("dice").put("values", JSONArray().put(a).put(b)))
+        later(1200) { locked = false; push(); proceed() }
+    }
+
+    private fun proceed() {
+        if (over) return
+        if (board.legal(turn, dice).isEmpty()) {
+            if (dice.isNotEmpty()) emit(note("حرکت ممکنی وجود ندارد"))
+            locked = true
+            later(900) {
+                locked = false; turn = 1 - turn; dice = emptyList(); push()
+                if (mode == "ai" && turn == 1) later(500) { roll(1) }
+            }
+        } else if (mode == "ai" && turn == 1) {
+            val id = session
+            val b = board
+            val d = dice
+            thread {
+                val plan = Ai.choose(b, 1, d, level)
+                ui.post {
+                    plan.forEachIndexed { i, m ->
+                        if (id == session) ui.postDelayed({ if (id == session) { apply(m); if (i == plan.lastIndex) proceed() } }, 700L * (i + 1))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun move(side: Int, f: String, t: String) {
+        if (over || locked || side != turn) return deny(side, "نوبت شما نیست")
+        val m = board.legal(turn, dice)
+            .filter { at(turn, it.from).toString() == f && at(turn, it.to).toString() == t }
+            .minByOrNull { it.die } ?: return deny(side, "حرکت غیرقانونی")
+        apply(m)
+        proceed()
+    }
+
+    private fun apply(m: Move) {
+        board = board.play(turn, m)
+        dice = dice - m.die
+        over = board.off(turn) == 15
+        push(m)
+        if (over) emit(event("over").put("winner", side(turn)).put("points", board.points(turn)))
+    }
+
+    private fun side(s: Int) = if (s == 0) "w" else "b"
+    private fun at(s: Int, r: Int): Any = if (r == 24) "bar" else if (r < 0) "off" else if (s == 0) r else 23 - r
+
+    private fun push(m: Move? = null) {
+        val points = JSONArray()
+        for (i in 0..23) {
+            val w = board.c[0][i]
+            val k = board.c[1][23 - i]
+            points.put(if (w + k == 0) JSONObject.NULL else JSONObject().put("c", if (w > 0) "w" else "b").put("n", w + k))
+        }
+        val legal = JSONObject()
+        if (!locked && !over) board.legal(turn, dice).forEach {
+            val key = at(turn, it.from).toString()
+            val list = legal.optJSONArray(key) ?: JSONArray().also { a -> legal.put(key, a) }
+            list.put(at(turn, it.to))
+        }
+        val state = JSONObject().put("points", points).put("turn", side(turn)).put("dice", JSONArray(dice)).put("legal", legal)
+            .put("bar", JSONObject().put("w", board.c[0][24]).put("b", board.c[1][24]))
+            .put("off", JSONObject().put("w", board.off(0)).put("b", board.off(1)))
+        if (m != null) state.put("last", JSONObject().put("from", at(turn, m.from)).put("to", at(turn, m.to)))
+        last = state.toString()
+        emit(event("state").put("state", state))
+    }
+
+    private fun status(target: String, text: String) = js(event("status").put("target", target).put("text", text))
+
+    private fun host() {
+        leave()
+        mode = "lan"
+        val code = (1..6).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("")
+        val link = Lan({ line -> ui.post {
+            val p = line.split(" ")
+            when (p[0]) {
+                "ROLL" -> roll(1)
+                "MOVE" -> if (p.size == 3) move(1, p[1], p[2])
+                "RESTART" -> if (over) newGame()
+            }
+        } }, { up -> ui.post {
+            if (lan == null) return@post
+            if (!up) { js(note("ارتباط قطع شد")); return@post }
+            emit(event("start"))
+            if (!started) { started = true; newGame() } else {
+                push()
+                if (over) emit(event("over").put("winner", side(turn)).put("points", board.points(turn)))
+            }
+        } })
+        lan = link
+        try {
+            link.host(code)
+            js(event("room").put("code", code))
+            status("host", "منتظر بازیکن دوم")
+        } catch (_: Exception) { leave(); status("host", "ساخت اتاق ناموفق بود") }
+    }
+
+    private fun join(code: String) {
+        if (!code.matches(Regex("[A-Z0-9]{6}"))) return
+        leave()
+        mode = "lan"; guest = true
+        val id = session
+        lan = Lan({ line -> ui.post { if (id == session) try { js(JSONObject(line)) } catch (_: Exception) {} } },
+            { up -> ui.post { if (id == session) {
+                status("join", if (up) "متصل شد" else "اتصال برقرار نیست؛ دوباره تلاش کنید")
+                if (!up) js(note("ارتباط با میزبان برقرار نیست"))
+            } } }).also { it.join(code) }
+    }
+}
