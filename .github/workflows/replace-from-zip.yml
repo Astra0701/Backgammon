@@ -45,3 +45,5 @@ jobs:
           fi
           git commit -m "Replace repository with uploaded ZIP contents"
           git push origin HEAD:main
+
+# Trigger extraction after workflow installation.
