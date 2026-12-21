@@ -1,6 +1,7 @@
 package com.nard.game
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,8 +30,14 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         web = WebView(this)
+        web.setBackgroundColor(android.graphics.Color.rgb(9, 11, 18))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.cacheMode = WebSettings.LOAD_DEFAULT
+        web.settings.setRenderPriority(WebSettings.RenderPriority.HIGH)
+        web.settings.setSupportZoom(false)
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = true
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
@@ -38,6 +45,21 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "AndroidNard")
         web.loadUrl("file:///android_asset/web/index.html")
         setContentView(web)
+    }
+
+    @Deprecated("Deprecated in Android API 33; retained for compatibility with the app's minimum SDK")
+    override fun onBackPressed() {
+        web.evaluateJavascript("window.handleAndroidBack ? window.handleAndroidBack() : false") { handled ->
+            if (handled != "true" && !isFinishing) {
+                val fa = resources.configuration.locales[0].language == "fa"
+                AlertDialog.Builder(this)
+                    .setTitle(if (fa) "خروج از بازی" else "Exit game")
+                    .setMessage(if (fa) "می‌خواهید از برنامه خارج شوید؟" else "Do you want to exit the app?")
+                    .setNegativeButton(if (fa) "ادامه بازی" else "Stay") { d, _ -> d.dismiss() }
+                    .setPositiveButton(if (fa) "خروج" else "Exit") { _, _ -> finish() }
+                    .show()
+            }
+        }
     }
 
     override fun onDestroy() { leave(); web.destroy(); super.onDestroy() }
@@ -96,7 +118,7 @@ class MainActivity : Activity() {
         dice = if (a == b) List(4) { a } else listOf(a, b)
         locked = true
         emit(event("dice").put("values", JSONArray().put(a).put(b)))
-        later(1200) { locked = false; push(); proceed() }
+        later(650) { locked = false; push(); proceed() }
     }
 
     private fun proceed() {
@@ -104,9 +126,9 @@ class MainActivity : Activity() {
         if (board.legal(turn, dice).isEmpty()) {
             if (dice.isNotEmpty()) emit(note("حرکت ممکنی وجود ندارد"))
             locked = true
-            later(900) {
+            later(700) {
                 locked = false; turn = 1 - turn; dice = emptyList(); push()
-                if (mode == "ai" && turn == 1) later(500) { roll(1) }
+                if (mode == "ai" && turn == 1) later(450) { roll(1) }
             }
         } else if (mode == "ai" && turn == 1) {
             val id = session
@@ -116,7 +138,7 @@ class MainActivity : Activity() {
                 val plan = Ai.choose(b, 1, d, level)
                 ui.post {
                     plan.forEachIndexed { i, m ->
-                        if (id == session) ui.postDelayed({ if (id == session) { apply(m); if (i == plan.lastIndex) proceed() } }, 700L * (i + 1))
+                        if (id == session) ui.postDelayed({ if (id == session) { apply(m); if (i == plan.lastIndex) proceed() } }, 420L * (i + 1))
                     }
                 }
             }
