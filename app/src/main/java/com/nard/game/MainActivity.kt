@@ -8,6 +8,7 @@ import android.os.Looper
 import android.webkit.*
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -24,6 +25,8 @@ class MainActivity : Activity() {
     private var guest = false
     private var lan: Lan? = null
     private var session = 0
+    private val rng = SecureRandom()
+    private fun die() = rng.nextInt(6) + 1
     @Volatile private var last = "null"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,23 +105,24 @@ class MainActivity : Activity() {
     private fun newGame() {
         session++
         board = Board(); over = false
-        val a = (1..6).random()
-        val b = ((1..6) - a).random()
+        val a = die()
+        var b = die()
+        while (b == a) b = die()
         turn = if (a > b) 0 else 1
         showDice(a, b)
     }
 
     private fun roll(side: Int) {
         if (over || side != turn) return deny(side, "نوبت شما نیست")
-        if (dice.isNotEmpty()) return
-        showDice((1..6).random(), (1..6).random())
+        if (locked || dice.isNotEmpty()) return
+        showDice(die(), die())
     }
 
     private fun showDice(a: Int, b: Int) {
         dice = if (a == b) List(4) { a } else listOf(a, b)
         locked = true
         emit(event("dice").put("values", JSONArray().put(a).put(b)))
-        later(650) { locked = false; push(); proceed() }
+        later(1100) { locked = false; push(); proceed() }
     }
 
     private fun proceed() {

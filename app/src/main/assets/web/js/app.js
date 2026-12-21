@@ -7,7 +7,7 @@ tagline:'تخته‌نرد کلاسیک، با حال‌وهوای امروزی'
 en:{
 tagline:'The classic board game, reimagined',vsAi:'Play vs AI',vsAiDesc:'Play against the computer',local:'Local multiplayer',localDesc:'Two players, one device',lan:'LAN multiplayer',lanDesc:'Join another device by room code',settings:'⚙ Settings',back:'‹ Back',chooseOpponent:'Choose your opponent',easy:'Easy',easyDesc:'Relaxed play for learning',medium:'Medium',mediumDesc:'A balanced, thoughtful opponent',hard:'Hard',hardDesc:'A sharp and challenging opponent',startMatch:'Start match',twoPlayers:'Two players',white:'White',black:'Black',playerOne:'Player one',playerTwo:'Player two',swap:'Swap checker colors',startGame:'Start game',createRoom:'Create room',copyCode:'Copy code',notConnected:'Not connected',joinRoom:'Join room',sixChars:'6 letters or numbers',join:'Join room',enterHostCode:"Enter the host's code",roll:'Roll dice',rollToStart:'Roll to begin',boardLabel:'Backgammon board',gameMenu:'Game menu',language:'App language',systemLanguage:'Follow device language',done:'Done',settingsHint:'Changes are saved automatically.',resume:'Resume',restart:'Restart match',leaveGame:'Return to main menu',playAgain:'Play again',mainMenu:'Main menu',rotate:'Turn your device to landscape',motionOn:'Reduced motion: on',motionOff:'Reduced motion: off',soundOn:'Sound: on',soundOff:'Sound: off',yourTurn:'Your turn',turnOf:"turn",movesLeft:'moves remaining',bar:'Bar',off:'off',rollResult:'{a} and {b}',otherTurn:"It is the other player's turn",rollFirst:'Roll the dice first',noDest:'No legal destinations for this checker',hit:'Opponent checker sent to the bar',wins:'wins',single:'single',gammon:'gammon',backgammon:'backgammon',codeFirst:'Create a room first',codeCopied:'Room code copied',copyFailed:'Could not copy the code',badCode:'The code needs 6 letters or numbers',connecting:'Connecting…',demo:'Demo code; network is unavailable',createFailed:'Could not create the room',waiting:'Waiting for the second player',connected:'Connected',disconnected:'Connection lost',hostLost:'Could not reach the host',noMove:'No legal move is available',invalidMove:'That move is not legal',exitHint:'Press back again to exit'
 }};
-let lang='en', level='medium', turn='w', mode='local', names={w:'Player one',b:'Player two'}, spin=0, timer, rolling=false, left=[];
+let lang='en', level='medium', turn='w', mode='local', names={w:'Player one',b:'Player two'}, rollTimer, timer, rolling=false, left=[];
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 function t(k,vars={}){let s=(dict[lang]||dict.en)[k]||dict.en[k]||k;return s.replace(/\{(\w+)\}/g,(_,n)=>vars[n]??'');}
 function applyLanguage(){
@@ -24,7 +24,7 @@ function applyLanguage(){
  if($('#pW span').textContent){$('#pW span').textContent=names.w;$('#pB span').textContent=names.b;}
 }
 const toast=k=>{const e=$('#toast');e.textContent=dict[lang][k]?t(k):k;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),1900);};
-const dice=$$('.die');dice.forEach((d,i)=>{Anim.buildDie(d);Anim.cube(d,i+3,0);});
+const dice=$$('.die');dice.forEach((d,i)=>{Anim.buildDie(d);Anim.cube(d,i+3,false,i);});
 createBoard($('#heroBoard'));
 const board=createBoard($('#board'),{toast,moved(d){showMoves(d);if(!d.length){setTurn(turn==='w'?'b':'w');$('#result').textContent=t('rollToStart');}}});
 function showMoves(d){left=d.slice();$('#moves').replaceChildren(...d.map(v=>{const s=document.createElement('span');s.textContent=v;return s;}));$('#roll').disabled=!B.isNative&&!!d.length;$('#info').textContent=d.length?t('movesLeft')+': '+d.length:'';}
@@ -32,17 +32,19 @@ function setTurn(v){turn=v;board.setTurn(v);$('#pW').classList.toggle('on',v==='
 function start(m){
  mode=m;names=m==='ai'?{w:lang==='fa'?'شما':'You',b:(lang==='fa'?'هوش مصنوعی':'AI')+' ('+t(level)+')'}:{w:$('#nameW').value.trim()||t('white'),b:$('#nameB').value.trim()||t('black')};
  $('#pW span').textContent=names.w;$('#pB span').textContent=names.b;
- board.reset();showMoves([]);rolling=false;$('#result').textContent=t('rollToStart');setTurn('w');
+ clearTimeout(rollTimer);board.reset();showMoves([]);rolling=false;$('#roll').disabled=false;$('#result').textContent=t('rollToStart');setTurn('w');
  B.startGame(m,m==='ai'?level:'');Nav.go('game');const s=B.getGameState();if(s)apply(s);
 }
 function apply(s){board.set(s);setTurn(s.turn);showMoves(s.dice||[]);if(s.off&&s.bar)$('#info').textContent=t('bar')+' '+s.bar.w+' / '+s.bar.b+' · '+t('off')+' '+s.off.w+' / '+s.off.b;if(s.off&&s.off.w<15&&s.off.b<15)$('#over').classList.remove('open');}
 function roll(v){
- spin+=2;const box=$('#dice');box.classList.remove('rolling','hit');box.classList.add('rolling');
- dice.forEach((d,i)=>Anim.cube(d,v[i],spin+i));
- setTimeout(()=>{box.classList.remove('rolling');box.classList.add('hit');rolling=false;$('#result').textContent=t('rollResult',{a:v[0],b:v[1]});
- if(!B.isNative){const d=v[0]===v[1]?Array(4).fill(v[0]):v.slice();board.setDice(d);showMoves(d);}},Anim.reduced()?0:680);
+ clearTimeout(rollTimer);rolling=true;$('#roll').disabled=true;
+ dice.forEach((d,i)=>Anim.cube(d,v[i],true,i));
+ rollTimer=setTimeout(()=>{rolling=false;$('#roll').disabled=false;$('#result').textContent=t('rollResult',{a:v[0],b:v[1]});
+ if(!B.isNative){const d=v[0]===v[1]?Array(4).fill(v[0]):v.slice();board.setDice(d);showMoves(d);}},Anim.reduced()?0:1050);
 }
-$('#roll').onclick=()=>{if(B.isNative)return B.rollDice();if(rolling||left.length)return;rolling=true;roll([0,0].map(()=>1+Math.random()*6|0));};
+// Browser preview only; in the app Kotlin rolls. Rejecting 252-255 keeps 1..6 equally likely.
+function die(){const b=new Uint8Array(1);do crypto.getRandomValues(b);while(b[0]>=252);return b[0]%6+1;}
+$('#roll').onclick=()=>{if(B.isNative)return B.rollDice();if(rolling||left.length)return;rolling=true;roll([die(),die()]);};
 function refreshSettings(){
  const reduced=store.get('motion')==='1', sound=store.get('sound')!=='0';
  $('#motionSetting').textContent=t(reduced?'motionOn':'motionOff');$('#soundSetting').textContent=t(sound?'soundOn':'soundOff');
