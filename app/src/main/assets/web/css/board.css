@@ -3,10 +3,13 @@
 .game aside{grid-row:2/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s);text-align:center}.boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end}#board{width:100%;height:100%;touch-action:manipulation;filter:drop-shadow(0 8px 12px #0008)}
 .game footer{grid-column:2;display:flex;justify-content:center;gap:8px}.game button{min-height:34px;padding:.3em .9em}
 .checker{cursor:pointer}.checker.sel circle:first-child{stroke:#a78bfa;stroke-width:5}.dest{fill:#4f8cff66;stroke:#dbeafe;stroke-width:3}.dest-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
-.dice{display:flex;gap:16px;--d:clamp(42px,11vmin,68px);perspective:700px;padding:10px;align-items:center;justify-content:center}
-.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.18,.78,.2,1);filter:drop-shadow(0 7px 5px #0008);will-change:transform}
-.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;border:1px solid #fff;border-radius:20%;background:linear-gradient(145deg,#fffef7 0%,#e9e3d3 55%,#c7c0b1 100%);box-shadow:inset 2px 2px 5px #fff,inset -3px -4px 7px #7775;backface-visibility:hidden}
-.face i{width:48%;height:48%;place-self:center;border-radius:50%;background:radial-gradient(circle at 32% 28%,#626879 0%,#252a39 42%,#10131c 100%);box-shadow:inset 0 1px 2px #0009,0 1px 1px #fff8}
+
+/* Solid, rounded ivory dice with six real 3D faces */
+.dice{display:flex;gap:clamp(10px,2.4vmin,18px);--d:clamp(46px,11.5vmin,70px);perspective:900px;padding:14px 12px;align-items:center;justify-content:center;perspective-origin:50% 45%}
+.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .58s cubic-bezier(.18,.78,.2,1);filter:drop-shadow(0 9px 7px #0009);will-change:transform}
+.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;border:2px solid #b8ad96;border-radius:22%;background:radial-gradient(ellipse at 28% 18%,#fffef8 0%,#f5f0e3 38%,#e0d7c4 78%,#bdb29c 100%);box-shadow:inset 2px 2px 3px #fff,inset -3px -4px 8px #8e826d88,0 0 0 1px #796d59;backface-visibility:hidden;overflow:hidden}
+.face::before{content:"";position:absolute;inset:2px;border-radius:18%;border:1px solid #ffffffa8;pointer-events:none}
+.face i{width:48%;height:48%;place-self:center;border-radius:50%;background:radial-gradient(circle at 30% 24%,#626879 0%,#303544 30%,#171b27 72%,#090c13 100%);box-shadow:inset 0 1px 2px #ffffff38,inset 0 -2px 2px #000b,0 1px 1px #fff9;position:relative;z-index:1}
 #moves{display:flex;gap:6px}#moves span{border:1px solid var(--violet);border-radius:6px;padding:0 .6em}
 .rtl .game aside{direction:rtl}.rtl .game footer{direction:rtl}
-@media(max-height:430px){.dice{--d:clamp(34px,9vmin,52px);gap:10px;padding:4px}.game aside{gap:5px}.game header{gap:4px}.player{min-width:7em}}
+@media(max-height:430px){.dice{--d:clamp(36px,9.5vmin,54px);gap:10px;padding:5px}.game aside{gap:5px}.game header{gap:4px}.player{min-width:7em}}
