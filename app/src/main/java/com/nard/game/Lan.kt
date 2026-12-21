@@ -1,157 +1,183 @@
 package com.nard.game
 
-import android.content.Context
-import android.net.wifi.WifiManager
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
-import java.net.*
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
-/** TCP 47000 for the game, UDP 47001 to find the host by room code. */
-class Lan(context: Context, private val onLine: (String) -> Unit, private val onStatus: (Boolean) -> Unit) {
-    private val appContext = context.applicationContext
-    private val out = Executors.newSingleThreadExecutor()
-    @Volatile private var socket: Socket? = null
-    @Volatile private var open = true
-    private var server: ServerSocket? = null
-    private var beacon: DatagramSocket? = null
+enum class Net { UP, DOWN, BAD_CODE, FULL, VERSION, UNREACHABLE }
 
-    fun host(code: String) {
-        val srv = ServerSocket(47000).also { server = it }
-        val udp = DatagramSocket(47001).also { beacon = it }
-        thread {
-            val p = DatagramPacket(ByteArray(32), 32)
-            while (open) try {
-                p.length = 32
-                udp.receive(p)
-                if (String(p.data, 0, p.length) == "NARD? $code") udp.send(DatagramPacket("NARD!".toByteArray(), 5, p.socketAddress))
-            } catch (_: Exception) {}
-        }
+/** Newline-framed TCP link. Pure JVM; callbacks arrive on background threads. */
+class Lan(
+    private val onLine: (String) -> Unit,
+    private val onStatus: (Net) -> Unit,
+    private val log: (String) -> Unit = {},
+    private val newSocket: () -> Socket = { Socket() },
+    private var port: Int = 47000,
+    private val timeoutMs: Int = 7000,
+    private val retryMs: Long = 1000
+) {
+    private val out = Executors.newSingleThreadExecutor()
+    private val id = UUID.randomUUID().toString()
+    @Volatile private var open = true
+    @Volatile private var peer: Socket? = null
+    private var peerId = ""
+    private var server: ServerSocket? = null
+
+    /** Returns the bound port; throws if it cannot listen. */
+    fun host(code: String): Int {
+        val srv = ServerSocket()
+        srv.reuseAddress = true
+        srv.bind(InetSocketAddress(port))
+        server = srv
         thread {
             while (open) try {
                 val s = srv.accept()
-                s.soTimeout = 3000
-                try {
-                    if (read(s.getInputStream()) == "JOIN $code") {
-                        s.soTimeout = 0
-                        val old = socket
-                        socket = s
-                        old?.close()
-                        onStatus(true)
-                        thread { listen(s) }
-                    } else s.close()
-                } catch (_: Exception) { s.close() }
-            } catch (_: Exception) {}
-        }
-    }
-
-    fun join(code: String) {
-        thread {
-            // First try the hotspot gateway directly over TCP. This avoids UDP broadcast,
-            // which Android hotspot implementations may filter between connected clients.
-            val gateway = hotspotGateway()
-            if (gateway != null && connectToHost(gateway, code)) return@thread
-
-            // Fallback for ordinary Wi-Fi networks where discovery broadcasts are allowed.
-            val discovered = find(code)
-            if (discovered != null && (gateway == null || !discovered.address.contentEquals(gateway.address))) {
-                if (connectToHost(discovered, code)) return@thread
+                thread { admit(s, code) }
+            } catch (e: IOException) {
+                if (open) { log("accept: $e"); Thread.sleep(200) }
             }
-            if (open) onStatus(false)
         }
+        thread { heartbeat() }
+        return srv.localPort
     }
 
-    private fun connectToHost(host: InetAddress, code: String): Boolean {
-        var s: Socket? = null
-        return try {
-            s = Socket()
-            s.connect(InetSocketAddress(host, 47000), 3500)
-            s.soTimeout = 3500
-            s.getOutputStream().run {
-                write(("JOIN $code\n").toByteArray())
-                flush()
+    private fun admit(s: Socket, code: String) {
+        try {
+            s.soTimeout = timeoutMs
+            val input = s.getInputStream().buffered()
+            val m = JOIN.matchEntire(read(input) ?: "")
+            val refusal = when {
+                m == null -> "BAD_REQUEST"
+                m.groupValues[1] != VERSION -> "VERSION"
+                m.groupValues[2] != code -> "BAD_CODE"
+                else -> null
             }
-            s.soTimeout = 0
-            socket = s
-            onStatus(true)
-            listen(s)
-            true
-        } catch (_: Exception) {
-            try { s?.close() } catch (_: Exception) {}
-            false
-        }
-    }
-
-    private fun hotspotGateway(): InetAddress? {
-        return try {
-            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            val gateway = wifi.dhcpInfo?.gateway ?: 0
-            if (gateway == 0) null else InetAddress.getByAddress(byteArrayOf(
-                (gateway and 0xff).toByte(),
-                ((gateway ushr 8) and 0xff).toByte(),
-                ((gateway ushr 16) and 0xff).toByte(),
-                ((gateway ushr 24) and 0xff).toByte()
-            ))
-        } catch (_: Exception) { null }
-    }
-
-    private fun find(code: String): InetAddress? {
-        DatagramSocket().use { u ->
-            u.broadcast = true
-            u.soTimeout = 900
-            val q = "NARD? $code".toByteArray()
-            val targets = linkedSetOf<InetAddress>()
-
-            // On Android hotspots, the DHCP gateway is normally the phone hosting the room.
-            // Probe it directly first because some hotspot implementations suppress broadcasts.
-            try {
-                val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-                val gateway = wifi.dhcpInfo?.gateway ?: 0
-                if (gateway != 0) {
-                    val ip = InetAddress.getByAddress(byteArrayOf(
-                        (gateway and 0xff).toByte(),
-                        ((gateway ushr 8) and 0xff).toByte(),
-                        ((gateway ushr 16) and 0xff).toByte(),
-                        ((gateway ushr 24) and 0xff).toByte()
-                    ))
-                    targets.add(ip)
+            synchronized(this) {
+                val who = m?.groupValues?.get(3) ?: ""
+                val reason = refusal ?: if (peer != null && peerId != who) "FULL" else null
+                if (reason != null || !open) {
+                    log("rejected ${s.inetAddress}: $reason")
+                    write(s, "{\"type\":\"reject\",\"reason\":\"$reason\"}")
+                    s.close()
+                    return
                 }
-            } catch (_: Exception) {}
+                val old = peer
+                write(s, WELCOME)
+                peer = s
+                peerId = who
+                old?.close()
+                onStatus(Net.UP)
+            }
+            listen(s, input)
+        } catch (e: IOException) {
+            log("handshake: $e")
+            s.close()
+        }
+    }
 
-            try {
-                NetworkInterface.getNetworkInterfaces()?.toList()
-                    ?.flatMap { it.interfaceAddresses }
-                    ?.mapNotNull { it.broadcast }
-                    ?.forEach { targets.add(it) }
-            } catch (_: Exception) {}
-            try { targets.add(InetAddress.getByName("255.255.255.255")) } catch (_: Exception) {}
-
-            repeat(5) {
-                targets.forEach { try { u.send(DatagramPacket(q, q.size, it, 47001)) } catch (_: Exception) {} }
-                val deadline = System.currentTimeMillis() + 900
-                while (System.currentTimeMillis() < deadline) {
-                    try {
-                        val p = DatagramPacket(ByteArray(32), 32)
-                        u.receive(p)
-                        if (String(p.data, 0, p.length) == "NARD!") return p.address
-                    } catch (_: SocketTimeoutException) {
-                        break
-                    } catch (_: Exception) {
-                        break
+    /** [hosts] returns tiers of addresses, most likely first. It is re-read on every attempt. */
+    fun join(code: String, hosts: () -> List<List<String>>) {
+        thread { heartbeat() }
+        thread {
+            var failures = 0
+            var joined = false
+            while (open) {
+                var result = Net.UNREACHABLE
+                var link: Pair<Socket, InputStream>? = null
+                for (tier in hosts()) {
+                    val pool = Executors.newFixedThreadPool(32)
+                    val found = try {
+                        pool.invokeAll(tier.map { Callable { attempt(it, code) } }).map { it.get() }
+                    } finally { pool.shutdown() }
+                    link = found.firstNotNullOfOrNull { it.second }
+                    found.map { it.first }.firstOrNull { it != Net.UNREACHABLE }?.let { result = it }
+                    found.mapNotNull { it.second }.filter { it !== link }.forEach { it.first.close() }
+                    if (link != null || !open) break
+                }
+                if (link != null) {
+                    peer = link.first
+                    if (!open) { link.first.close(); return@thread }
+                    joined = true
+                    failures = 0
+                    onStatus(Net.UP)
+                    listen(link.first, link.second)
+                } else {
+                    failures++
+                    log("join attempt $failures: $result")
+                    val fatal = !joined && (result == Net.BAD_CODE || result == Net.VERSION || result == Net.FULL)
+                    if (fatal || failures >= if (joined) 30 else 3) {
+                        if (open) onStatus(result)
+                        return@thread
                     }
                 }
+                Thread.sleep(retryMs)
             }
         }
-        return null
     }
 
-    fun send(line: String) {
-        if (open) out.execute {
-            try { socket?.getOutputStream()?.run { write((line + "\n").toByteArray()); flush() } } catch (_: Exception) {}
+    private fun attempt(host: String, code: String): Pair<Net, Pair<Socket, InputStream>?> {
+        var s: Socket? = null
+        try {
+            s = newSocket()
+            s.connect(InetSocketAddress(host, port), 800)
+            s.soTimeout = timeoutMs
+            write(s, "{\"type\":\"join\",\"v\":$VERSION,\"code\":\"$code\",\"id\":\"$id\"}")
+            val input = s.getInputStream().buffered()
+            val reply = read(input) ?: ""
+            if (reply == WELCOME) return Net.UP to (s to input)
+            s.close()
+            val reason = Net.values().firstOrNull { reply.contains("\"${it.name}\"") }
+            return (reason ?: Net.UNREACHABLE) to null
+        } catch (e: Exception) {
+            s?.close()
+            return Net.UNREACHABLE to null
         }
     }
 
+    private fun listen(s: Socket, input: InputStream) {
+        try {
+            while (open) {
+                val line = read(input) ?: break
+                if (line != PING) onLine(line)
+            }
+        } catch (e: IOException) {
+            log("link: $e")
+        } finally {
+            s.close()
+            synchronized(this) {
+                if (open && peer === s) { peer = null; onStatus(Net.DOWN) }
+            }
+        }
+    }
+
+    private fun heartbeat() {
+        while (open) {
+            send(PING)
+            Thread.sleep(minOf(2000L, timeoutMs / 3L))
+        }
+    }
+
+    @Synchronized
+    fun send(line: String) {
+        if (!open) return
+        val s = peer ?: return
+        out.execute {
+            try { write(s, line) } catch (e: IOException) { log("send: $e"); s.close() }
+        }
+    }
+
+    private fun write(s: Socket, line: String) {
+        s.getOutputStream().run { write((line + "\n").toByteArray()); flush() }
+    }
+
+    /** Null on end of stream; an oversized frame drops the connection. */
     private fun read(i: InputStream): String? {
         val b = ByteArrayOutputStream()
         while (true) {
@@ -159,24 +185,22 @@ class Lan(context: Context, private val onLine: (String) -> Unit, private val on
             if (x < 0) return null
             if (x == '\n'.code) return b.toString("UTF-8")
             b.write(x)
-            if (b.size() > 4096) return null
+            if (b.size() > 16384) throw IOException("frame too long")
         }
     }
 
-    private fun listen(s: Socket) {
-        try {
-            val i = s.getInputStream().buffered()
-            while (open) onLine(read(i) ?: break)
-        } catch (_: Exception) {
-        } finally {
-            s.close()
-            if (open && socket === s) { socket = null; onStatus(false) }
-        }
-    }
-
+    @Synchronized
     fun close() {
         open = false
-        socket?.close(); server?.close(); beacon?.close()
+        try { peer?.close(); server?.close() } catch (e: IOException) { log("close: $e") }
+        peer = null
         out.shutdown()
+    }
+
+    private companion object {
+        const val VERSION = "2"
+        const val PING = "PING"
+        const val WELCOME = "{\"type\":\"welcome\"}"
+        val JOIN = Regex("""\{"type":"join","v":(\d+),"code":"([A-Z0-9]{6})","id":"([0-9a-f-]{36})"\}""")
     }
 }

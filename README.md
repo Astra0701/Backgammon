@@ -17,3 +17,11 @@
 ## پیاده‌سازی نشده
 صدا، لرزش، تنظیم سرعت انیمیشن، صفحه راهنما، صفحه شروع جدا، دکمه Undo، رابط کاملا فارسی.
 بافت چوب با گرادیان رنگی ساده است. دوبل‌کیوب و مسابقه امتیازی ندارد.
+
+## Playing over a hotspot
+
+1. Phone A: turn on the mobile hotspot, open NARD, choose LAN and tap **Create room**.
+2. Phone B: join phone A's hotspot in Wi-Fi settings. If Android says there is no internet, stay connected.
+3. Phone B: open NARD, choose LAN, enter the 6-character code and tap **Join room**.
+
+If it fails, turn off any VPN on both phones and keep the app open on phone A.

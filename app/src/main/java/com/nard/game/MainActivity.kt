@@ -2,12 +2,19 @@ package com.nard.game
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.util.Log
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.webkit.*
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.Inet4Address
+import java.net.Socket
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
@@ -192,43 +199,81 @@ class MainActivity : Activity() {
 
     private fun status(target: String, text: String) = js(event("status").put("target", target).put("text", text))
 
+    private fun connectivity() = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    @Suppress("DEPRECATION")
+    private fun wifi(): Network? = connectivity().allNetworks.firstOrNull {
+        connectivity().getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    }
+
+    /** Hotspot Wi-Fi has no internet, so Android may route over mobile data unless bound. */
+    private fun wifiSocket() = Socket().also { s -> wifi()?.bindSocket(s) }
+
+    /** First the Wi-Fi gateway (the hotspot phone), then the rest of its /24. */
+    private fun candidates(): List<List<String>> {
+        val p = wifi()?.let { connectivity().getLinkProperties(it) } ?: return emptyList()
+        val gateways = p.routes.mapNotNull { it.gateway as? Inet4Address }
+            .filter { !it.isAnyLocalAddress }.mapNotNull { it.hostAddress }.distinct()
+        val subnet = p.linkAddresses.map { it.address }.filterIsInstance<Inet4Address>().flatMap { a ->
+            val prefix = a.hostAddress!!.substringBeforeLast('.')
+            (1..254).map { "$prefix.$it" }.filter { it != a.hostAddress && it !in gateways }
+        }
+        return listOf(gateways, subnet)
+    }
+
+    private fun link(onLine: (String) -> Unit, onStatus: (Net) -> Unit): Lan {
+        val id = session
+        return Lan({ line -> ui.post { if (id == session) onLine(line) } },
+            { n -> ui.post { if (id == session) onStatus(n) } },
+            { Log.w("NardLan", it) }, { wifiSocket() })
+    }
+
     private fun host() {
         leave()
         mode = "lan"
         val code = (1..6).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("")
-        val link = Lan(this, { line -> ui.post {
+        val link = link({ line ->
             val p = line.split(" ")
             when (p[0]) {
                 "ROLL" -> roll(1)
                 "MOVE" -> if (p.size == 3) move(1, p[1], p[2])
                 "RESTART" -> if (over) newGame()
+                else -> Log.w("NardLan", "ignored message: $line")
             }
-        } }, { up -> ui.post {
-            if (lan == null) return@post
-            if (!up) { js(note("ارتباط قطع شد")); return@post }
-            emit(event("start"))
-            if (!started) { started = true; newGame() } else {
-                push()
-                if (over) emit(event("over").put("winner", side(turn)).put("points", board.points(turn)))
+        }, { n ->
+            if (n != Net.UP) js(note("ارتباط قطع شد")) else {
+                emit(event("start"))
+                if (!started) { started = true; newGame() } else {
+                    push()
+                    if (over) emit(event("over").put("winner", side(turn)).put("points", board.points(turn)))
+                }
             }
-        } })
+        })
         lan = link
         try {
             link.host(code)
             js(event("room").put("code", code))
             status("host", "منتظر بازیکن دوم")
-        } catch (_: Exception) { leave(); status("host", "ساخت اتاق ناموفق بود") }
+        } catch (e: Exception) { Log.e("NardLan", "host failed", e); leave(); status("host", "ساخت اتاق ناموفق بود") }
     }
 
     private fun join(code: String) {
         if (!code.matches(Regex("[A-Z0-9]{6}"))) return
         leave()
         mode = "lan"; guest = true
-        val id = session
-        lan = Lan(this, { line -> ui.post { if (id == session) try { js(JSONObject(line)) } catch (_: Exception) {} } },
-            { up -> ui.post { if (id == session) {
-                status("join", if (up) "متصل شد" else "اتصال برقرار نیست؛ دوباره تلاش کنید")
-                if (!up) js(note("ارتباط با میزبان برقرار نیست"))
-            } } }).also { it.join(code) }
+        val link = link({ line ->
+            try { js(JSONObject(line)) } catch (e: Exception) { Log.w("NardLan", "bad message", e) }
+        }, { n ->
+            status("join", when (n) {
+                Net.UP -> "متصل شد"
+                Net.BAD_CODE -> "wrongCode"
+                Net.FULL -> "roomFull"
+                Net.VERSION -> "oldVersion"
+                else -> "اتصال برقرار نیست؛ دوباره تلاش کنید"
+            })
+            if (n == Net.DOWN || n == Net.UNREACHABLE) js(note("ارتباط با میزبان برقرار نیست"))
+        })
+        lan = link
+        link.join(code) { candidates() }
     }
 }
