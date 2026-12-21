@@ -21,7 +21,7 @@ jobs:
           if [ -f "$ZIP_FILE" ]; then
             mkdir -p /tmp/backgammon-unpacked
             unzip -q "$ZIP_FILE" -d /tmp/backgammon-unpacked
-            PROJECT_SETTINGS="$(find /tmp/backgammon-unpacked -maxdepth 5 -type f \\( -name 'settings.gradle.kts' -o -name 'settings.gradle' \\) -print -quit)"
+            PROJECT_SETTINGS="$(find /tmp/backgammon-unpacked -maxdepth 5 -type f \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) -print -quit)"
             if [ -z "$PROJECT_SETTINGS" ]; then
               echo "ERROR: ZIP does not contain a recognizable Gradle project. Repository was not replaced."
               find /tmp/backgammon-unpacked -maxdepth 3 -type f | head -80
