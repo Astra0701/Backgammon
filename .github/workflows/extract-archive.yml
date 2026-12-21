@@ -1,0 +1,44 @@
+name: Extract Android source archive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    if: github.event_name == 'workflow_dispatch' || hashFiles('NARD-android.zip') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract project
+        run: |
+          set -euo pipefail
+          test -f NARD-android.zip
+          mkdir -p "$RUNNER_TEMP/nard-source"
+          unzip -t NARD-android.zip
+          unzip -q NARD-android.zip -d "$RUNNER_TEMP/nard-source"
+          test -f "$RUNNER_TEMP/nard-source/app/build.gradle.kts"
+          cp -a "$RUNNER_TEMP/nard-source/." .
+          rm NARD-android.zip
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract NARD Android project source"
+            git push origin HEAD:main
+          fi
+      - name: Verify extracted files
+        run: |
+          test -f app/src/main/java/com/nard/game/Engine.kt
+          test -f app/src/main/java/com/nard/game/MainActivity.kt
+          test -f app/src/main/java/com/nard/game/Lan.kt
+          test -f app/build.gradle.kts
+          test -f .github/workflows/build.yml
+          echo "Source extraction verification passed."
