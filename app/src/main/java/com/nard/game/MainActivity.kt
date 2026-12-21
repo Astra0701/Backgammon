@@ -196,7 +196,7 @@ class MainActivity : Activity() {
         leave()
         mode = "lan"
         val code = (1..6).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("")
-        val link = Lan({ line -> ui.post {
+        val link = Lan(this, { line -> ui.post {
             val p = line.split(" ")
             when (p[0]) {
                 "ROLL" -> roll(1)
@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         leave()
         mode = "lan"; guest = true
         val id = session
-        lan = Lan({ line -> ui.post { if (id == session) try { js(JSONObject(line)) } catch (_: Exception) {} } },
+        lan = Lan(this, { line -> ui.post { if (id == session) try { js(JSONObject(line)) } catch (_: Exception) {} } },
             { up -> ui.post { if (id == session) {
                 status("join", if (up) "متصل شد" else "اتصال برقرار نیست؛ دوباره تلاش کنید")
                 if (!up) js(note("ارتباط با میزبان برقرار نیست"))
