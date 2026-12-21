@@ -1,0 +1,47 @@
+name: Replace repository from uploaded ZIP
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract and replace repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="Backgammon-dice (1).zip"
+          test -f "$ZIP"
+          mkdir -p /tmp/incoming
+          unzip -q "$ZIP" -d /tmp/incoming
+          SRC="/tmp/incoming/Backgammon-main"
+          test -d "$SRC"
+          test -f "$SRC/settings.gradle.kts"
+          test -f "$SRC/app/build.gradle.kts"
+          rsync -a --delete --exclude='.git' "$SRC/" ./
+          rm -f "$ZIP"
+
+      - name: Commit extracted project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No repository changes to commit."
+            exit 0
+          fi
+          git commit -m "Replace repository with uploaded ZIP contents"
+          git push origin HEAD:main
