@@ -6,11 +6,11 @@
 .boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end;align-items:center;padding:clamp(3px,.8vmin,8px);border:1px solid #ffffff10;border-radius:28px;background:radial-gradient(ellipse at center,#ffffff08,transparent 72%);overflow:hidden}
 #board{width:100%;height:100%;touch-action:manipulation;filter:drop-shadow(0 8px 12px #0008)}
 .checker{cursor:pointer}.checker.sel circle:first-child{stroke:#b7a5ff;stroke-width:5}.dest{fill:#8c9ef966;stroke:#e2e7ff;stroke-width:3}.dest-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
-.dice{display:flex;gap:clamp(10px,2.4vmin,18px);--d:clamp(46px,11.5vmin,70px);perspective:900px;padding:14px 12px;align-items:center;justify-content:center;perspective-origin:50% 45%}
-.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .58s cubic-bezier(.18,.78,.2,1);filter:drop-shadow(0 9px 7px #0009);will-change:transform}
-.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;border:2px solid #b8ad96;border-radius:24%;background:radial-gradient(ellipse at 28% 18%,#fffef8 0%,#f5f0e3 38%,#e0d7c4 78%,#bdb29c 100%);box-shadow:inset 2px 2px 3px #fff,inset -3px -4px 8px #8e826d88,0 0 0 1px #796d59;backface-visibility:hidden;overflow:hidden}
-.face:before{content:"";position:absolute;inset:2px;border-radius:19%;border:1px solid #ffffffa8;pointer-events:none}
-.face i{width:48%;height:48%;place-self:center;border-radius:50%;background:radial-gradient(circle at 30% 24%,#626879 0%,#303544 30%,#171b27 72%,#090c13 100%);box-shadow:inset 0 1px 2px #ffffff38,inset 0 -2px 2px #000b,0 1px 1px #fff9;position:relative;z-index:1}
+.dice{display:flex;gap:clamp(12px,2.8vmin,20px);--d:clamp(52px,12.5vmin,78px);perspective:1100px;perspective-origin:50% 42%;padding:18px 14px;align-items:center;justify-content:center;transform-style:preserve-3d;overflow:visible}
+.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.16,.78,.2,1);filter:drop-shadow(0 13px 10px #000b);will-change:transform}
+.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;border:2px solid #b7ad98;border-radius:21%;background:radial-gradient(ellipse at 27% 18%,#fffefb 0%,#f8f3e7 30%,#e8dfcd 70%,#c9bda7 100%);box-shadow:inset 2px 2px 4px #fff,inset -4px -5px 9px #786c5988,0 0 0 1px #81745e,0 2px 4px #2b2118;backface-visibility:hidden;overflow:hidden}
+.face:before{content:"";position:absolute;inset:2px;border-radius:17%;border:1px solid #ffffffbd;box-shadow:inset 0 0 8px #fff8;pointer-events:none}
+.face i{width:52%;height:52%;place-self:center;border-radius:50%;background:radial-gradient(circle at 30% 23%,#596070 0%,#252a36 35%,#10141e 76%,#05070c 100%);box-shadow:inset 0 1px 2px #ffffff55,inset 0 -2px 3px #000d,0 1px 1px #fff9,0 2px 3px #0008;position:relative;z-index:1}
 .game #roll{min-width:9em}.game footer{grid-column:2;display:flex;justify-content:center;gap:8px}.game button{min-height:38px;padding:.45em 1.1em}
 #moves{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#moves span{border:1px solid #a998ee88;border-radius:999px;padding:.15em .7em;background:#a998ee13}
 .rtl .game aside{direction:rtl}.rtl .game footer{direction:rtl}
