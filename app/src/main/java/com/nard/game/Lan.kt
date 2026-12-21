@@ -48,18 +48,52 @@ class Lan(context: Context, private val onLine: (String) -> Unit, private val on
 
     fun join(code: String) {
         thread {
-            try {
-                val host = find(code)
-                if (host == null) onStatus(false) else {
-                    val s = Socket()
-                    socket = s
-                    s.connect(InetSocketAddress(host, 47000), 3000)
-                    send("JOIN $code")
-                    onStatus(true)
-                    listen(s)
-                }
-            } catch (_: Exception) { if (open) onStatus(false) }
+            // First try the hotspot gateway directly over TCP. This avoids UDP broadcast,
+            // which Android hotspot implementations may filter between connected clients.
+            val gateway = hotspotGateway()
+            if (gateway != null && connectToHost(gateway, code)) return@thread
+
+            // Fallback for ordinary Wi-Fi networks where discovery broadcasts are allowed.
+            val discovered = find(code)
+            if (discovered != null && (gateway == null || !discovered.address.contentEquals(gateway.address))) {
+                if (connectToHost(discovered, code)) return@thread
+            }
+            if (open) onStatus(false)
         }
+    }
+
+    private fun connectToHost(host: InetAddress, code: String): Boolean {
+        var s: Socket? = null
+        return try {
+            s = Socket()
+            s.connect(InetSocketAddress(host, 47000), 3500)
+            s.soTimeout = 3500
+            s.getOutputStream().run {
+                write(("JOIN $code\\n").toByteArray())
+                flush()
+            }
+            s.soTimeout = 0
+            socket = s
+            onStatus(true)
+            listen(s)
+            true
+        } catch (_: Exception) {
+            try { s?.close() } catch (_: Exception) {}
+            false
+        }
+    }
+
+    private fun hotspotGateway(): InetAddress? {
+        return try {
+            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val gateway = wifi.dhcpInfo?.gateway ?: 0
+            if (gateway == 0) null else InetAddress.getByAddress(byteArrayOf(
+                (gateway and 0xff).toByte(),
+                ((gateway ushr 8) and 0xff).toByte(),
+                ((gateway ushr 16) and 0xff).toByte(),
+                ((gateway ushr 24) and 0xff).toByte()
+            ))
+        } catch (_: Exception) { null }
     }
 
     private fun find(code: String): InetAddress? {
