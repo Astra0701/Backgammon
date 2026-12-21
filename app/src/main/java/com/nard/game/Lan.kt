@@ -1,5 +1,7 @@
 package com.nard.game
 
+import android.content.Context
+import android.net.wifi.WifiManager
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.*
@@ -7,7 +9,8 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /** TCP 47000 for the game, UDP 47001 to find the host by room code. */
-class Lan(private val onLine: (String) -> Unit, private val onStatus: (Boolean) -> Unit) {
+class Lan(context: Context, private val onLine: (String) -> Unit, private val onStatus: (Boolean) -> Unit) {
+    private val appContext = context.applicationContext
     private val out = Executors.newSingleThreadExecutor()
     @Volatile private var socket: Socket? = null
     @Volatile private var open = true
@@ -62,17 +65,48 @@ class Lan(private val onLine: (String) -> Unit, private val onStatus: (Boolean) 
     private fun find(code: String): InetAddress? {
         DatagramSocket().use { u ->
             u.broadcast = true
-            u.soTimeout = 1000
+            u.soTimeout = 900
             val q = "NARD? $code".toByteArray()
-            val targets = NetworkInterface.getNetworkInterfaces().toList()
-                .flatMap { it.interfaceAddresses }.mapNotNull { it.broadcast } + InetAddress.getByName("255.255.255.255")
+            val targets = linkedSetOf<InetAddress>()
+
+            // On Android hotspots, the DHCP gateway is normally the phone hosting the room.
+            // Probe it directly first because some hotspot implementations suppress broadcasts.
+            try {
+                val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val gateway = wifi.dhcpInfo?.gateway ?: 0
+                if (gateway != 0) {
+                    val ip = InetAddress.getByAddress(byteArrayOf(
+                        (gateway and 0xff).toByte(),
+                        ((gateway ushr 8) and 0xff).toByte(),
+                        ((gateway ushr 16) and 0xff).toByte(),
+                        ((gateway ushr 24) and 0xff).toByte()
+                    ))
+                    targets.add(ip)
+                }
+            } catch (_: Exception) {}
+
+            try {
+                NetworkInterface.getNetworkInterfaces()?.toList()
+                    ?.flatMap { it.interfaceAddresses }
+                    ?.mapNotNull { it.broadcast }
+                    ?.forEach { targets.add(it) }
+            } catch (_: Exception) {}
+            try { targets.add(InetAddress.getByName("255.255.255.255")) } catch (_: Exception) {}
+
             repeat(5) {
                 targets.forEach { try { u.send(DatagramPacket(q, q.size, it, 47001)) } catch (_: Exception) {} }
-                try {
-                    val p = DatagramPacket(ByteArray(32), 32)
-                    u.receive(p)
-                    return p.address
-                } catch (_: SocketTimeoutException) {}
+                val deadline = System.currentTimeMillis() + 900
+                while (System.currentTimeMillis() < deadline) {
+                    try {
+                        val p = DatagramPacket(ByteArray(32), 32)
+                        u.receive(p)
+                        if (String(p.data, 0, p.length) == "NARD!") return p.address
+                    } catch (_: SocketTimeoutException) {
+                        break
+                    } catch (_: Exception) {
+                        break
+                    }
+                }
             }
         }
         return null
