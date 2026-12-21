@@ -1,15 +1,12 @@
 .screen.game{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(120px,19%) minmax(0,1fr);gap:6px var(--s);overflow:hidden}
-.game header{grid-column:1/-1;justify-content:space-between}
-.player{display:flex;align-items:center;gap:8px;padding:2px 10px;border-bottom:2px solid transparent;min-width:9em}
-#pB{justify-content:flex-end}.player.on{border-color:var(--violet);background:linear-gradient(transparent,#8b5cf633)}
-.game aside{grid-row:2/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s);text-align:center}
-.boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end}
-#board{width:100%;height:100%;touch-action:manipulation;filter:drop-shadow(0 14px 22px #000c)}
+.game header{grid-column:1/-1;justify-content:space-between}.player{display:flex;align-items:center;gap:8px;padding:2px 10px;border-bottom:2px solid transparent;min-width:9em}#pB{justify-content:flex-end}.player.on{border-color:var(--violet);background:#8b5cf61a}
+.game aside{grid-row:2/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s);text-align:center}.boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end}#board{width:100%;height:100%;touch-action:manipulation;filter:drop-shadow(0 8px 12px #0008)}
 .game footer{grid-column:2;display:flex;justify-content:center;gap:8px}.game button{min-height:34px;padding:.3em .9em}
-.checker{cursor:pointer}.checker.sel circle:first-child{stroke:#a78bfa;stroke-width:5}
-.dest{fill:#4f8cff55;stroke:#a9c8ff;stroke-width:2;cursor:pointer}
-.dice{display:flex;gap:18px;--d:clamp(38px,11vmin,64px);perspective:500px;padding:8px}
-.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.75,.25,1)}
-.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;border-radius:18%;background:linear-gradient(145deg,#fff,#c9c6d8);box-shadow:inset 0 0 8px #4448;backface-visibility:hidden}
-.face i{width:68%;height:68%;place-self:center;border-radius:50%;background:#1b1d2b}
+.checker{cursor:pointer}.checker.sel circle:first-child{stroke:#a78bfa;stroke-width:5}.dest{fill:#4f8cff66;stroke:#dbeafe;stroke-width:3}.dest-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
+.dice{display:flex;gap:16px;--d:clamp(42px,11vmin,68px);perspective:700px;padding:10px;align-items:center;justify-content:center}
+.die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.18,.78,.2,1);filter:drop-shadow(0 7px 5px #0008);will-change:transform}
+.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;border:1px solid #fff;border-radius:20%;background:linear-gradient(145deg,#fffef7 0%,#e9e3d3 55%,#c7c0b1 100%);box-shadow:inset 2px 2px 5px #fff,inset -3px -4px 7px #7775;backface-visibility:hidden}
+.face i{width:48%;height:48%;place-self:center;border-radius:50%;background:radial-gradient(circle at 32% 28%,#626879 0%,#252a39 42%,#10131c 100%);box-shadow:inset 0 1px 2px #0009,0 1px 1px #fff8}
 #moves{display:flex;gap:6px}#moves span{border:1px solid var(--violet);border-radius:6px;padding:0 .6em}
+.rtl .game aside{direction:rtl}.rtl .game footer{direction:rtl}
+@media(max-height:430px){.dice{--d:clamp(34px,9vmin,52px);gap:10px;padding:4px}.game aside{gap:5px}.game header{gap:4px}.player{min-width:7em}}
