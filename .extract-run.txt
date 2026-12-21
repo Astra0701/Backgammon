@@ -1,1 +1,0 @@
-Run source extraction after permission fix.
