@@ -10,17 +10,19 @@ permissions:
 
 jobs:
   extract:
-    if: github.event_name == 'workflow_dispatch' || hashFiles('NARD-android.zip') != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Extract project
+      - name: Extract project archive
         run: |
           set -euo pipefail
-          test -f NARD-android.zip
+          if [ ! -f NARD-android.zip ]; then
+            echo "Archive already extracted; nothing to do."
+            exit 0
+          fi
           mkdir -p "$RUNNER_TEMP/nard-source"
           unzip -t NARD-android.zip
           unzip -q NARD-android.zip -d "$RUNNER_TEMP/nard-source"
