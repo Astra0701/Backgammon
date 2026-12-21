@@ -3,7 +3,7 @@ window.Anim={
  move(el,a,b,done){const t0=performance.now(),dur=this.reduced()?0:360;const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,lift=Math.sin(Math.PI*k)*34,s=1+Math.sin(Math.PI*k)*.08;el.setAttribute('transform',`translate(${a.x+(b.x-a.x)*e} ${a.y+(b.y-a.y)*e-lift}) scale(${s})`);k<1?requestAnimationFrame(step):done&&done();};requestAnimationFrame(step);},
  cube(die,value,spin=0){
   const front={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]}[value]||[0,0];
-  const xSpin=spin*360,ySpin=spin*270;
+  const xSpin=spin*360,ySpin=spin*360;
   die.style.transform=`rotateX(${front[0]+xSpin}deg) rotateY(${front[1]+ySpin}deg)`;
  },
  buildDie(die){
