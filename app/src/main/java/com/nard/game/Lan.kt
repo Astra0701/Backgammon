@@ -69,7 +69,7 @@ class Lan(context: Context, private val onLine: (String) -> Unit, private val on
             s.connect(InetSocketAddress(host, 47000), 3500)
             s.soTimeout = 3500
             s.getOutputStream().run {
-                write(("JOIN $code\\n").toByteArray())
+                write(("JOIN $code\n").toByteArray())
                 flush()
             }
             s.soTimeout = 0
