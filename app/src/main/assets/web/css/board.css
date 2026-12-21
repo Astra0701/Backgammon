@@ -3,8 +3,9 @@
 .player{display:flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid transparent;border-radius:999px;min-width:9em}.player b{font-variant-numeric:tabular-nums;color:#c5c8d6}
 #pB{justify-content:flex-end}.player.on{border-color:#a998ee55;background:#a998ee16}
 .game aside{grid-row:2/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--s);text-align:center;padding:clamp(10px,2vmin,18px);border:1px solid var(--line);border-radius:26px;background:linear-gradient(150deg,#ffffff0c,#ffffff04);box-shadow:inset 0 1px #ffffff0c,0 16px 40px #0002}
-.boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end;align-items:center;padding:clamp(3px,.8vmin,8px);border:1px solid #ffffff10;border-radius:28px;background:radial-gradient(ellipse at center,#ffffff08,transparent 72%);overflow:hidden}
-#board{width:100%;height:100%;touch-action:manipulation;filter:drop-shadow(0 8px 12px #0008)}
+.boardwrap{min-width:0;min-height:0;display:flex;justify-content:flex-end;align-items:center;padding:clamp(7px,1.2vmin,13px);border:1px solid #ffffff18;border-radius:28px;background:linear-gradient(145deg,#ffffff12,#ffffff03 42%,#00000018),radial-gradient(ellipse at 50% 35%,#ffffff0c,transparent 72%);box-shadow:inset 0 2px 0 #ffffff12,inset 0 -8px 18px #0004,0 16px 30px #0005;overflow:hidden;perspective:1200px;position:relative}
+.boardwrap:before{content:"";position:absolute;inset:5px;border-radius:23px;border:1px solid #ffffff12;box-shadow:inset 0 0 22px #0003;pointer-events:none;z-index:1}
+#board{width:100%;height:100%;touch-action:manipulation;transform:rotateX(2.2deg) translateZ(0);transform-origin:50% 55%;filter:drop-shadow(0 13px 10px #0009) drop-shadow(0 3px 2px #ffffff18)}
 .checker{cursor:pointer}.checker.sel circle:first-child{stroke:#b7a5ff;stroke-width:5}.dest{fill:#8c9ef966;stroke:#e2e7ff;stroke-width:3}.dest-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
 .dice{display:flex;gap:clamp(12px,2.8vmin,20px);--d:clamp(52px,12.5vmin,78px);perspective:1100px;perspective-origin:50% 42%;padding:18px 14px;align-items:center;justify-content:center;transform-style:preserve-3d;overflow:visible}
 .die{width:var(--d);height:var(--d);position:relative;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.16,.78,.2,1);filter:drop-shadow(0 13px 10px #000b);will-change:transform}
@@ -15,3 +16,11 @@
 #moves{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#moves span{border:1px solid #a998ee88;border-radius:999px;padding:.15em .7em;background:#a998ee13}
 .rtl .game aside{direction:rtl}.rtl .game footer{direction:rtl}
 @media(max-height:430px){.dice{--d:clamp(36px,9.5vmin,54px);gap:10px;padding:5px}.game aside{gap:5px;padding:7px}.game header{gap:4px}.player{min-width:7em}.boardwrap{border-radius:18px}}
+
+/* Give the playing surface a raised, beveled physical-board profile. */
+#board>rect:first-of-type{stroke:#b17a43;stroke-width:5;paint-order:stroke fill}
+.checker circle:first-child{filter:drop-shadow(0 3px 2px #0009)}
+.checker circle:nth-child(2){filter:drop-shadow(0 1px 1px #0008)}
+.dice{filter:drop-shadow(0 5px 8px #0005)}
+.face{background:linear-gradient(145deg,#fffefb 0%,#f4eedf 42%,#d8ceb9 100%);box-shadow:inset 2px 2px 5px #fff,inset -5px -6px 10px #756a5788,0 0 0 1px #81745e,0 3px 5px #1a130d88}
+.face i{transform:translateZ(1px)}
