@@ -26,3 +26,21 @@
 .face{display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:11%;background:radial-gradient(circle at 32% 26%,#fffdf6,#f3ead6 55%,#dccfb2);box-shadow:inset 0 0 0 1px #a8997a,inset 2px 2px 4px #fff,inset -3px -4px 8px #8a7a5a66}
 .face i{width:66%;height:66%;place-self:center;border-radius:50%;background:radial-gradient(circle at 50% 65%,#3a3142,#0d0a12 70%);box-shadow:inset 0 2px 3px #000,0 1px 1px #fff}
 @media(max-height:430px){.dice{--d:clamp(42px,11vmin,58px);gap:20px;padding:10px 6px}}
+
+/* Full-screen board: dice and controls live on the playing surface. */
+.screen.game{display:block;position:fixed;inset:0;padding:0;overflow:hidden;background:#090b12}
+.game header{position:absolute;z-index:3;top:max(5px,env(safe-area-inset-top));left:1%;right:1%;height:42px;pointer-events:none;background:#090b12a8;backdrop-filter:blur(8px)}
+.game header>*{pointer-events:auto}
+.boardwrap{position:absolute;inset:0;border:0;border-radius:0;padding:0;overflow:hidden;perspective:none;background:#090b12}
+.boardwrap:before{inset:4px;border-radius:12px}
+#board{width:100%;height:100%;transform:none;preserveAspectRatio:none;filter:none}
+.board-controls{position:absolute;z-index:2;left:var(--dice-center,50%);top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:7px 9px;border:1px solid #ffffff35;border-radius:14px;background:#090b12c9;backdrop-filter:blur(7px);box-shadow:0 5px 20px #0008;text-align:center}
+.dice{--d:clamp(35px,8vmin,54px);gap:10px;padding:3px;cursor:pointer;touch-action:manipulation}
+#roll{min-height:30px;padding:.3em .8em;font-size:.82em}
+#result,#info{font-size:.72em;margin:0}
+#moves{font-size:.72em}
+.game footer{position:absolute;z-index:3;right:10px;bottom:max(7px,env(safe-area-inset-bottom))}
+.game footer button{background:#090b12c9;backdrop-filter:blur(8px)}
+body.layout-left{--dice-center:40%}
+body.layout-right{--dice-center:60%}
+@media(max-height:430px){.board-controls{gap:2px;padding:4px 6px}.dice{--d:clamp(31px,7.5vmin,45px)}#roll{min-height:26px}.game header{height:34px}.player{min-width:5em;padding:3px 7px;font-size:.85em}}
