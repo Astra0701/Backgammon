@@ -31,7 +31,7 @@
 .screen.game{display:block;position:fixed;inset:0;padding:0;overflow:hidden;background:#090b12}
 .game header{position:absolute;z-index:3;top:max(5px,env(safe-area-inset-top));left:1%;right:1%;height:42px;pointer-events:none;background:#090b12a8;backdrop-filter:blur(8px)}
 .game header>*{pointer-events:auto}
-.boardwrap{position:absolute;inset:0;border:0;border-radius:0;padding:0;overflow:hidden;perspective:none;background:#090b12}
+.boardwrap{position:absolute;inset:46px 0 44px;border:0;border-radius:0;padding:0;overflow:hidden;perspective:none;background:#090b12}
 .boardwrap:before{inset:4px;border-radius:12px}
 #board{width:100%;height:100%;transform:none;filter:none}
 .board-controls{position:absolute;z-index:2;left:var(--dice-center,54%);top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;box-shadow:none;text-align:center;pointer-events:none}
