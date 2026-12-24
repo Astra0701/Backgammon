@@ -41,6 +41,6 @@
 #moves{font-size:.72em}
 .game footer{position:absolute;z-index:3;right:10px;bottom:max(7px,env(safe-area-inset-bottom))}
 .game footer button{background:#090b12c9;backdrop-filter:blur(8px)}
-body.layout-left{--dice-center:46%}
-body.layout-right{--dice-center:54%}
+body.layout-left{--dice-center:49%}
+body.layout-right{--dice-center:51%}
 @media(max-height:430px){.dice{--d:clamp(23px,5vmin,34px)}.game header{height:34px}.player{min-width:5em;padding:3px 7px;font-size:.85em}}
