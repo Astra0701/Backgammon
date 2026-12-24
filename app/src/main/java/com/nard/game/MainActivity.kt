@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private var over = false
     private var locked = false
     private var started = false
+    private var openingPending = false
     private var guest = false
     private var lan: Lan? = null
     private var session = 0
@@ -94,7 +95,7 @@ class MainActivity : Activity() {
     private fun leave() {
         session++
         lan?.close(); lan = null
-        guest = false; started = false; locked = false; over = false
+        guest = false; started = false; locked = false; over = false; openingPending = false
         dice = emptyList(); last = "null"
     }
 
@@ -112,17 +113,26 @@ class MainActivity : Activity() {
     private fun newGame() {
         session++
         board = Board(); over = false
-        val a = die()
-        var b = die()
-        while (b == a) b = die()
-        turn = if (a > b) 0 else 1
-        showDice(a, b)
+        dice = emptyList()
+        turn = 0
+        locked = false
+        openingPending = true
+        push()
     }
 
     private fun roll(side: Int) {
-        if (over || side != turn) return deny(side, "نوبت شما نیست")
+        if (over || (!openingPending && side != turn)) return deny(side, "نوبت شما نیست")
         if (locked || dice.isNotEmpty()) return
-        showDice(die(), die())
+        if (openingPending) {
+            val a = die()
+            var b = die()
+            while (b == a) b = die()
+            turn = if (a > b) 0 else 1
+            openingPending = false
+            showDice(a, b)
+        } else {
+            showDice(die(), die())
+        }
     }
 
     private fun showDice(a: Int, b: Int) {
