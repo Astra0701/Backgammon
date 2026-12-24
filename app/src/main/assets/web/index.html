@@ -27,11 +27,12 @@
 <article><h3 data-i18n="joinRoom">Join room</h3><input id="join" maxlength="6" placeholder="6 characters" data-i18n-placeholder="sixChars" autocomplete="off" autocapitalize="characters"><button data-act="join" data-i18n="join">Join room</button><p class="status" id="joinStatus" data-i18n="enterHostCode">Enter the host’s code</p></article></div></main>
 <main class="screen game" id="game">
 <header><div class="player" id="pW"><i class="chip w"></i><span></span><b>0</b></div><p id="turn" aria-live="polite"></p><div class="player" id="pB"><b>0</b><span></span><i class="chip b"></i></div></header>
-<aside><div class="dice" id="dice"><div class="die"></div><div class="die"></div></div><button class="primary" id="roll" data-i18n="roll">Roll dice</button><p id="result" data-i18n="rollToStart">Roll to begin</p><div id="moves"></div><p id="info"></p></aside>
-<div class="boardwrap"><svg id="board" role="img" aria-label="Backgammon board" data-i18n-aria="boardLabel"></svg></div>
+<div class="boardwrap"><svg id="board" role="img" aria-label="Backgammon board" data-i18n-aria="boardLabel"></svg>
+<div class="board-controls"><div class="dice" id="dice" role="button" aria-label="Tap to roll dice"><div class="die"></div><div class="die"></div></div><button class="primary" id="roll" data-i18n="roll">Roll dice</button><p id="result" data-i18n="rollToStart">Tap dice to roll</p><div id="moves"></div><p id="info"></p></div></div>
 <footer><button data-act="gamemenu" data-i18n="gameMenu">☰ Menu</button></footer></main>
 <div class="modal" id="settings"><div><h3 data-i18n="settings">Settings</h3>
 <label class="setting"><span data-i18n="language">Language</span><select id="language"><option value="auto" data-i18n="systemLanguage">System language</option><option value="fa">فارسی</option><option value="en">English</option></select></label>
+<label class="setting"><span data-i18n="handedness">Board layout</span><select id="handedness"><option value="right" data-i18n="rightHanded">Right-handed</option><option value="left" data-i18n="leftHanded">Left-handed</option></select></label>
 <button data-act="motion" id="motionSetting">کاهش حرکت: خاموش</button><button data-act="sound" id="soundSetting">صدا: روشن</button>
 <p class="settingHint" data-i18n="settingsHint">Changes are saved automatically.</p><button class="primary" data-act="close" data-i18n="done">Done</button></div></div>
 <div class="modal" id="gamemenu"><div><h3 data-i18n="gameMenu">Game menu</h3><button class="primary" data-act="close" data-i18n="resume">Resume</button><button data-act="restart" data-i18n="restart">Restart match</button><button data-act="settings" data-i18n="settings">Settings</button><button data-go="menu" data-i18n="leaveGame">Leave game</button></div></div>
