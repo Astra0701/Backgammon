@@ -21,6 +21,14 @@ class EngineTest {
         assertEquals(1, b.c[1][24])
     }
     @Test fun bearOffWithBiggerDie() = assertEquals(listOf(Move(2, -1, 6)), Board(arrayOf(side(2 to 1), side(5 to 15))).legal(0, listOf(6)))
+    @Test fun oversizedBearOffCannotSkipHigherChecker() {
+        val b = Board(arrayOf(side(2 to 1, 4 to 1), side(5 to 15)))
+        assertFalse(b.legal(0, listOf(6)).any { it.from == 2 && it.to == -1 })
+    }
+    @Test fun oversizedBearOffAllowedWhenNoHigherCheckerRemains() {
+        val b = Board(arrayOf(side(2 to 1, 1 to 1), side(5 to 15)))
+        assertTrue(Move(2, -1, 6) in b.legal(0, listOf(6)))
+    }
     @Test fun mustUseLargerDie() {
         val b = Board(arrayOf(side(10 to 1), side(20 to 2)))
         assertEquals(listOf(Move(10, 6, 4)), b.legal(0, listOf(3, 4)))
