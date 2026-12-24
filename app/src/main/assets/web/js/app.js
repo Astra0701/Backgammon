@@ -51,6 +51,7 @@ function die(){const b=new Uint8Array(1);do crypto.getRandomValues(b);while(b[0]
 function requestRoll(){if(rolling||left.length)return;if(B.isNative)return B.rollDice();rolling=true;roll([die(),die()]);}
 $('#roll').onclick=requestRoll;$('#dice').onclick=requestRoll;
 let audio=null;function sfx(kind){if(store.get('sound')==='0')return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const now=audio.currentTime;const tones=kind==='dice'?[180,260,390]:kind==='move'?[240,330]:[420];tones.forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=i?'triangle':'sine';o.frequency.setValueAtTime(hz,now+i*.045);o.frequency.exponentialRampToValueAtTime(Math.max(70,hz*.55),now+i*.045+.11);g.gain.setValueAtTime(.0001,now+i*.045);g.gain.exponentialRampToValueAtTime(kind==='dice'?.12:.07,now+i*.045+.012);g.gain.exponentialRampToValueAtTime(.0001,now+i*.045+.15);o.connect(g);g.connect(audio.destination);o.start(now+i*.045);o.stop(now+i*.045+.16);});}catch(e){}}
+window.nardSound=sfx;
 function refreshSettings(){
  const reduced=store.get('motion')==='1', sound=store.get('sound')!=='0';
  $('#motionSetting').textContent=t(reduced?'motionOn':'motionOff');$('#soundSetting').textContent=t(sound?'soundOn':'soundOff');
