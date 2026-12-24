@@ -1,7 +1,7 @@
 window.createBoard = function(svg,onMove){
  const NS='http://www.w3.org/2000/svg', id=svg.id;
  const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.append(e);return e;};
- svg.setAttribute('viewBox','0 0 1000 640');svg.setAttribute('preserveAspectRatio','none');
+ svg.setAttribute('viewBox','0 0 1000 640');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
  const defs=add('defs',{}),grad=(n,stops)=>{const g=add('linearGradient',{id:id+n,x1:0,y1:0,x2:1,y2:1},defs);stops.forEach((c,i)=>add('stop',{offset:i/(stops.length-1),'stop-color':c},g));return `url(#${id+n})`;};
  const metal=grad('m',['#7a4a26','#3a2010','#8a5a30','#2c180b']),felt=grad('f',['#a9713f','#80502a']),A=grad('a',['#4a2614','#2e160a']),B=grad('b',['#f0d6a4','#c9a46a']),W=grad('w',['#fffdf5','#b9b3a5']),K=grad('k',['#4a4e62','#08090e']);
  add('rect',{width:1000,height:640,rx:22,fill:metal});add('rect',{x:10,y:10,width:980,height:620,rx:16,fill:'#3a2111'});add('rect',{x:30,y:30,width:860,height:580,fill:felt});
