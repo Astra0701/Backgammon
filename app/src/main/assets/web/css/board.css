@@ -27,20 +27,16 @@
 .face i{width:66%;height:66%;place-self:center;border-radius:50%;background:radial-gradient(circle at 50% 65%,#3a3142,#0d0a12 70%);box-shadow:inset 0 2px 3px #000,0 1px 1px #fff}
 @media(max-height:430px){.dice{--d:clamp(42px,11vmin,58px);gap:20px;padding:10px 6px}}
 
-/* Full-screen board: dice and controls live on the playing surface. */
-.screen.game{display:block;position:fixed;inset:0;padding:0;overflow:hidden;background:#090b12}
-.game header{position:absolute;z-index:3;top:max(5px,env(safe-area-inset-top));left:1%;right:1%;height:42px;pointer-events:none;background:#090b12a8;backdrop-filter:blur(8px)}
-.game header>*{pointer-events:auto}
-.boardwrap{position:absolute;inset:46px 0 44px;border:0;border-radius:0;padding:0;overflow:hidden;perspective:none;background:#090b12;display:flex;align-items:center;justify-content:center}
-.boardwrap:before{inset:4px;border-radius:12px}
-#board{width:100%;height:100%;max-width:100%;max-height:100%;display:block;flex:0 1 auto;transform:none;filter:none}
-.board-controls{position:absolute;z-index:2;left:var(--dice-center,54%);top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;box-shadow:none;text-align:center;pointer-events:none}
-.dice{--d:clamp(25px,5.2vmin,38px);gap:2px;padding:0;cursor:pointer;touch-action:manipulation;pointer-events:auto}
-#roll{display:none}
-#result,#info,#moves{display:none}
-#moves{font-size:.72em}
-.game footer{position:absolute;z-index:3;right:10px;bottom:max(7px,env(safe-area-inset-bottom))}
-.game footer button{background:#090b12c9;backdrop-filter:blur(8px)}
-body.layout-left{--dice-center:50%}
-body.layout-right{--dice-center:50%}
-@media(max-height:430px){.dice{--d:clamp(23px,5vmin,34px)}.game header{height:34px}.player{min-width:5em;padding:3px 7px;font-size:.85em}}
+/* Full-screen board: one fixed-ratio stage, menu button kept in the top bar. */
+.screen.game{display:block;position:fixed;inset:0;padding:0;overflow:hidden;background:#090b12;--hh:42px;--top:max(5px,env(safe-area-inset-top))}
+.game header{position:absolute;z-index:3;top:var(--top);left:max(8px,env(safe-area-inset-left));right:calc(max(8px,env(safe-area-inset-right)) + 112px);height:var(--hh);min-height:0;background:#090b12a8}
+.game footer{position:absolute;z-index:3;top:var(--top);right:max(8px,env(safe-area-inset-right));height:var(--hh);margin:0;padding:0;display:flex}
+.game footer button{width:104px;height:100%;min-height:0;padding:0;background:#090b12c9;white-space:nowrap}
+.boardwrap{position:absolute;top:calc(var(--top) + var(--hh) + 4px);bottom:max(4px,env(safe-area-inset-bottom));left:calc(env(safe-area-inset-left) + 84px);right:calc(env(safe-area-inset-right) + 84px);border:0;border-radius:0;padding:0;perspective:none;background:none;box-shadow:none;overflow:visible;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;flex:none}
+.boardwrap:before{display:none}
+#board{display:block;width:100%;height:100%;overflow:visible;touch-action:manipulation}
+.board-controls{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);pointer-events:none}
+.stage .dice{--d:clamp(40px,12vmin,60px);flex-direction:column;gap:calc(var(--d) * .6);padding:6px;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+#roll,#result,#info,#moves{display:none}
+@media(max-height:430px){.screen.game{--hh:34px}.player{min-width:5em;padding:3px 7px;font-size:.85em}}
