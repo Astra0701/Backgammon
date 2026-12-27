@@ -1,0 +1,48 @@
+name: Replace project from newly uploaded ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Backgammon-board-fixed.zip'
+      - '.github/workflows/replace-uploaded-zip.yml'
+permissions:
+  contents: write
+jobs:
+  replace:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Validate and replace repository from ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="Backgammon-board-fixed.zip"
+          test -f "$ZIP_FILE" || { echo "Uploaded ZIP not found"; exit 1; }
+          mkdir -p /tmp/backgammon-upload
+          unzip -q "$ZIP_FILE" -d /tmp/backgammon-upload
+          SETTINGS="$(find /tmp/backgammon-upload -maxdepth 6 -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)"
+          test -n "$SETTINGS" || { echo "ZIP has no Gradle settings file"; exit 1; }
+          ROOT="$(dirname "$SETTINGS")"
+          test -d "$ROOT/app/src" || { echo "Android app module missing"; exit 1; }
+          test -f "$ROOT/app/build.gradle.kts" -o -f "$ROOT/app/build.gradle" || { echo "Android app Gradle file missing"; exit 1; }
+          echo "Validated project root: $ROOT"
+          rsync -a --delete --exclude='.git/' --exclude='.github/' "$ROOT"/ ./
+          rm -f "$ZIP_FILE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace project with newly uploaded ZIP [skip ci]" || echo "No source changes detected"
+          git push origin HEAD:main
+      - name: Remove temporary replacement workflow
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          git rm -f .github/workflows/replace-uploaded-zip.yml || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove temporary ZIP replacement workflow [skip ci]" || true
+          git push origin HEAD:main || true
