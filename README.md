@@ -25,3 +25,5 @@
 3. Phone B: open NARD, choose LAN, enter the 6-character code and tap **Join room**.
 
 If it fails, turn off any VPN on both phones and keep the app open on phone A.
+
+<!-- trigger APK build after uploaded ZIP replacement -->
