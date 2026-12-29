@@ -86,7 +86,7 @@ class MainActivity : Activity() {
             ui.post {
                 when (try { JSONObject(json).optString("type") } catch (_: Exception) { "" }) {
                     "leave" -> leave()
-                    "restart" -> if (guest) { if (over) lan?.send("RESTART") } else newGame()
+                    "restart" -> if (guest) { if (over) lan?.send("RESTART") else js(note("فقط میزبان می‌تواند بازی را از نو شروع کند")) } else newGame()
                 }
             }
         }
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
                 val plan = Ai.choose(b, 1, d, level)
                 ui.post {
                     plan.forEachIndexed { i, m ->
-                        if (id == session) ui.postDelayed({ if (id == session) { apply(m); if (i == plan.lastIndex) proceed() } }, 420L * (i + 1))
+                        if (id == session) ui.postDelayed({ if (id == session) { apply(m); if (i == plan.lastIndex) proceed() } }, 800L * (i + 1))
                     }
                 }
             }
@@ -194,7 +194,7 @@ class MainActivity : Activity() {
             points.put(if (w + k == 0) JSONObject.NULL else JSONObject().put("c", if (w > 0) "w" else "b").put("n", w + k))
         }
         val legal = JSONObject()
-        if (!locked && !over) board.legal(turn, dice).forEach {
+        if (!locked && !over && !(mode == "ai" && turn == 1)) board.legal(turn, dice).forEach {
             val key = at(turn, it.from).toString()
             val list = legal.optJSONArray(key) ?: JSONArray().also { a -> legal.put(key, a) }
             list.put(at(turn, it.to))
@@ -216,26 +216,43 @@ class MainActivity : Activity() {
         connectivity().getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
     }
 
-    /** Hotspot Wi-Fi has no internet, so Android may route over mobile data unless bound. */
-    private fun wifiSocket() = Socket().also { s -> wifi()?.bindSocket(s) }
+    /** Hotspot Wi-Fi has no internet, so bind to Wi-Fi, but only for addresses on that Wi-Fi.
+     *  A failed bind (for example under a VPN) falls back to normal routing. */
+    private fun wifiSocket(host: String): Socket {
+        val network = wifi() ?: return Socket()
+        val prefix = host.substringBeforeLast('.') + "."
+        val onWifi = connectivity().getLinkProperties(network)?.linkAddresses
+            ?.any { it.address.hostAddress?.startsWith(prefix) == true } == true
+        if (!onWifi) return Socket()
+        val s = Socket()
+        return try { network.bindSocket(s); s } catch (e: java.io.IOException) { s.close(); Socket() }
+    }
 
-    /** First the Wi-Fi gateway (the hotspot phone), then the rest of its /24. */
+    /** IPv4 addresses of every local interface, including this phone's own hotspot
+     *  (which ConnectivityManager does not report as a Wi-Fi network). Mobile data and VPN are skipped. */
+    private fun localAddresses(): List<String> = try {
+        java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { n -> n.isUp && !n.isLoopback && listOf("rmnet", "ccmni", "tun", "ppp", "dummy", "v4-").none { n.name.startsWith(it) } }
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }.mapNotNull { it.hostAddress }
+    } catch (e: java.net.SocketException) { Log.w("NardLan", "interfaces", e); emptyList() }
+
+    /** First the Wi-Fi gateway (the hotspot phone), then every local /24. */
     private fun candidates(): List<List<String>> {
-        val p = wifi()?.let { connectivity().getLinkProperties(it) } ?: return emptyList()
-        val gateways = p.routes.mapNotNull { it.gateway as? Inet4Address }
+        val gateways = wifi()?.let { connectivity().getLinkProperties(it) }?.routes.orEmpty()
+            .mapNotNull { it.gateway as? Inet4Address }
             .filter { !it.isAnyLocalAddress }.mapNotNull { it.hostAddress }.distinct()
-        val subnet = p.linkAddresses.map { it.address }.filterIsInstance<Inet4Address>().flatMap { a ->
-            val prefix = a.hostAddress!!.substringBeforeLast('.')
-            (1..254).map { "$prefix.$it" }.filter { it != a.hostAddress && it !in gateways }
-        }
-        return listOf(gateways, subnet)
+        val own = localAddresses()
+        val subnet = own.map { it.substringBeforeLast('.') }.distinct()
+            .flatMap { p -> (1..254).map { "$p.$it" } }.filter { it !in own && it !in gateways }
+        return listOf(gateways, subnet).filter { it.isNotEmpty() }
     }
 
     private fun link(onLine: (String) -> Unit, onStatus: (Net) -> Unit): Lan {
         val id = session
         return Lan({ line -> ui.post { if (id == session) onLine(line) } },
             { n -> ui.post { if (id == session) onStatus(n) } },
-            { Log.w("NardLan", it) }, { wifiSocket() })
+            { Log.w("NardLan", it) }, { host -> wifiSocket(host) })
     }
 
     private fun host() {

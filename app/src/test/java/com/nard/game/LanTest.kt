@@ -12,7 +12,7 @@ class LanTest {
     private val links = mutableListOf<Lan>()
     private class End { val status = LinkedBlockingQueue<Net>(); val lines = LinkedBlockingQueue<String>() }
     private fun <T> LinkedBlockingQueue<T>.next(): T? = poll(5, TimeUnit.SECONDS)
-    private fun lan(e: End, port: Int = 0, socket: () -> Socket = { Socket() }) =
+    private fun lan(e: End, port: Int = 0, socket: (String) -> Socket = { Socket() }) =
         Lan({ e.lines.add(it) }, { e.status.add(it) }, {}, socket, port, 1500, 100).also { links.add(it) }
     private val local = { listOf(listOf("localhost")) }
 

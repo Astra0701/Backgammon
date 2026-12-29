@@ -1,12 +1,24 @@
 window.Anim = {
   reduced:() => document.body.classList.contains('reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches,
-  move(el,a,b,done){
-    const t0=performance.now(), dur=this.reduced()?0:520;
+  // Hand-like carry: smooth acceleration, an arc with a shadow left on the board, then a short settle.
+  move(el,a,b,done,sound='move'){
+    if(this.reduced()){el.setAttribute('transform',`translate(${b.x} ${b.y})`);window.nardSound&&window.nardSound(sound);done&&done();return;}
+    const dist=Math.hypot(b.x-a.x,b.y-a.y), dur=Math.min(680,330+dist*.42), high=Math.min(70,24+dist*.09);
+    const shadow=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    for(const[k,v]of[['rx',29],['ry',27],['fill','#000']])shadow.setAttribute(k,v);
+    shadow.style.pointerEvents='none';el.parentNode.append(shadow,el);
+    const t0=performance.now();let landed=false;
     const step=t=>{
-      const k=dur?Math.min(1,(t-t0)/dur):1, e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-      const lift=Math.sin(Math.PI*k)*55, s=1+Math.sin(Math.PI*k)*.14+(k>.85?Math.sin((k-.85)/.15*Math.PI)*-.08:0);
-      el.setAttribute('transform',`translate(${a.x+(b.x-a.x)*e} ${a.y+(b.y-a.y)*e-lift}) scale(${s})`);
-      k<1?requestAnimationFrame(step):done&&done();
+      const k=Math.max(0,Math.min(1,(t-t0)/dur)), e=k*k*k*(10+k*(6*k-15));
+      const lift=Math.pow(Math.sin(Math.PI*k),.8)*high, q=lift/high;
+      const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e;
+      el.setAttribute('transform',`translate(${x} ${y-lift}) scale(${1+q*.13})`);
+      shadow.setAttribute('cx',x+4+q*10);shadow.setAttribute('cy',y+5+q*8);shadow.setAttribute('opacity',.38-q*.16);
+      if(k<1)return requestAnimationFrame(step);
+      shadow.remove();
+      if(!landed){landed=true;window.nardSound&&window.nardSound(sound);
+        el.isConnected&&el.animate&&el.firstChild.animate([{transform:'translate(0,-3px)'},{transform:'translate(0,1px)'},{transform:'none'}],{duration:110,easing:'ease-out'});}
+      done&&done();
     };
     requestAnimationFrame(step);
   },

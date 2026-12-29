@@ -18,7 +18,7 @@ class Lan(
     private val onLine: (String) -> Unit,
     private val onStatus: (Net) -> Unit,
     private val log: (String) -> Unit = {},
-    private val newSocket: () -> Socket = { Socket() },
+    private val newSocket: (String) -> Socket = { Socket() },
     private var port: Int = 47000,
     private val timeoutMs: Int = 7000,
     private val retryMs: Long = 1000
@@ -125,7 +125,7 @@ class Lan(
     private fun attempt(host: String, code: String): Pair<Net, Pair<Socket, InputStream>?> {
         var s: Socket? = null
         try {
-            s = newSocket()
+            s = newSocket(host)
             s.connect(InetSocketAddress(host, port), 800)
             s.soTimeout = timeoutMs
             write(s, "{\"type\":\"join\",\"v\":$VERSION,\"code\":\"$code\",\"id\":\"$id\"}")
