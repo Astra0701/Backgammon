@@ -1,0 +1,41 @@
+name: Replace project from latest uploaded ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Backgammon-board-fixeduuu.zip'
+      - '.github/workflows/replace-from-upload.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate archive and replace source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP='Backgammon-board-fixeduuu.zip'
+          test -f "$ZIP"
+          mkdir -p /tmp/incoming
+          unzip -q "$ZIP" -d /tmp/incoming
+          ROOT="$(find /tmp/incoming -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)"
+          test -n "$ROOT"
+          test -f "$ROOT/app/build.gradle.kts"
+          test -d "$ROOT/app/src"
+          echo "Archive root: $ROOT"
+          echo "Animation/sound-related files:"
+          find "$ROOT/app/src" -type f | grep -Ei '(animation|sound|audio|\.mp3$|\.wav$|\.ogg$|\.m4a$)' | head -n 80 || true
+          rsync -a --delete --exclude='.git' "$ROOT/" ./
+          rm -f "$ZIP" .github/workflows/replace-from-upload.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "Replace project with latest uploaded source ZIP [skip ci]"
+          git push
